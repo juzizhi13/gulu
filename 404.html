@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<!--
+  404.html —— 找不到页面时的兜底
+  ============================================================
+  为什么需要它？
+    GitHub Pages 是纯静态托管，没有服务端路由。万一访问了不存在的路径
+    （比如分享时多打了一个斜杠、或旧链接失效），默认会显示 GitHub 的
+    英文 404 页面，很劝退。
+    这个文件会礼貌地把人送回游戏首页。
+-->
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>页面走丢了 · 星火小冒险</title>
+  <link rel="stylesheet" href="./src/styles/global.css" />
+</head>
+<body>
+  <div style="color:#fff;font:16px/1.9 system-ui,sans-serif;text-align:center;padding:15vh 24px">
+    <p style="font-size:22px;margin:0 0 12px">这个页面走丢了 🔍</p>
+    <p style="color:#aaa;margin:0 0 28px">可能链接打错了，或者它从来没存在过。</p>
+    <p><a href="./index.html" style="color:#ffd34d;text-decoration:none;border-bottom:1px solid #ffd34d">
+      ← 回到游戏首页</a></p>
+  </div>
+  <script>
+    // 2 秒后自动跳回首页；加 ?stay=1 可以取消自动跳转方便看页面
+    if (!/stay=1/.test(location.search)) {
+      setTimeout(function () { location.replace('./index.html'); }, 2000);
+    }
+  </script>
+</body>
+</html>

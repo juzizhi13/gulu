@@ -1,0 +1,39 @@
+/*
+  global.css —— 网页最外层的全局样式
+  ============================================================
+  这里的样式只负责"游戏画布外面"的网页环境（比如黑底、居中），
+  游戏内部的画面、按钮样式全部由 Phaser 在 JS 里绘制，不写在这里。
+*/
+
+/* 清掉浏览器默认的边距，并铺满整个窗口 */
+html,
+body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  /* 深色背景，游戏画面周围不会露出白边 */
+  background: #0b0e13;
+  overflow: hidden; /* 禁止出现滚动条 */
+  /* 禁止长按选中文字，游戏时更顺滑 */
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* 游戏容器：让画布在窗口里水平垂直居中 */
+#game-root {
+  width: 100vw;
+  height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Phaser 生成的 canvas 元素 */
+#game-root canvas {
+  display: block;
+  /* 一圈淡淡的阴影，让画布看起来像"悬浮"在页面上 */
+  box-shadow: 0 0 40px rgba(0, 0, 0, 0.65);
+  border-radius: 10px;
+}

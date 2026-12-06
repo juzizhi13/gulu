@@ -1,0 +1,233 @@
+﻿<!DOCTYPE html><html lang='zh-CN'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>舞台追逐 · 游戏文档</title><style>
+body{margin:0;background:#12151c;color:#e6eaf2;font:16px/1.85 "Microsoft YaHei","PingFang SC",system-ui,sans-serif}
+.wrap{max-width:900px;margin:0 auto;padding:48px 28px 100px}
+nav{background:#1a1f2a;border:1px solid #2b3444;border-radius:12px;padding:18px 22px;margin-bottom:36px}
+nav b{color:#4cc9f0;display:block;margin-bottom:10px;font-size:14px;letter-spacing:1px}
+nav a{color:#9fb0c9;text-decoration:none;display:inline-block;margin:4px 14px 4px 0;font-size:14px}
+nav a:hover{color:#4cc9f0}
+h1{font-size:30px;color:#fff;border-bottom:2px solid #4cc9f0;padding-bottom:12px;margin:56px 0 24px}
+h1:first-of-type{margin-top:0}
+h2{font-size:23px;color:#4cc9f0;margin:40px 0 14px}
+h3{font-size:19px;color:#ffd166;margin:28px 0 10px}
+p{margin:10px 0;color:#cfd8e6}
+a{color:#4cc9f0}
+code{background:#232a36;color:#ffd166;padding:2px 6px;border-radius:4px;font-size:14px;font-family:Consolas,monospace}
+pre{background:#161b24;border:1px solid #2b3444;border-radius:10px;padding:16px 18px;overflow-x:auto;line-height:1.6}
+pre code{background:none;color:#c9d6e8;padding:0;font-size:13px}
+table{border-collapse:collapse;width:100%;margin:18px 0;font-size:14px}
+th{background:#1e2735;color:#4cc9f0;text-align:left}
+th,td{border:1px solid #2b3444;padding:9px 12px;vertical-align:top}
+tr:nth-child(even) td{background:#171d27}
+blockquote{border-left:4px solid #4cc9f0;background:#171d27;margin:16px 0;padding:12px 18px;color:#a8b7cc;border-radius:0 8px 8px 0}
+hr{border:0;border-top:1px solid #2b3444;margin:40px 0}
+ul,ol{margin:12px 0;padding-left:26px}
+li{margin:6px 0;color:#cfd8e6}
+.card{background:#171d27;border:1px solid #2b3444;border-radius:12px;padding:20px 24px;margin:20px 0}
+.kbd{display:inline-block;background:#232a36;border:1px solid #3a465c;border-bottom-width:3px;border-radius:6px;padding:1px 8px;font-size:14px;color:#ffd166}
+</style></head><body><div class='wrap'><nav><b>目录</b><a href='#quick'>快速开始</a><a href="#一-整体思路-三层分离">一、整体思路：三层分离</a><a href="#二-目录树">二、目录树</a><a href="#三-核心文件说明">三、核心文件说明</a><a href="#四-素材与贴图-key-对照表">四、素材与贴图 key 对照表</a><a href="#五-关键设计-为什么障碍间距按-时间-而不是-像素">五、关键设计：为什么障碍间距按&quot;时间&quot;而不是&quot;像素&quot;</a><a href="#六-一局游戏的数据流">六、一局游戏的数据流</a><a href="#七-三条扩展规则">七、三条扩展规则</a><a href="#八-命名与约定">八、命名与约定</a><a href="#一-已确认的决策">一、已确认的决策</a><a href="#三-素材清单-当前">三、素材清单（当前）</a><a href="#四-待定项-按优先级">四、待定项（按优先级）</a><a href="#五-给后续开发的约束-来自用户规范">五、给后续开发的约束（来自用户规范）</a></nav>
+<h1 id="quick">快速开始</h1>
+<div class="card">
+<p><b>1. 运行：</b>双击项目根目录的 <code>启动游戏.bat</code>，等 2 秒，浏览器会自动打开游戏。</p>
+<p><b>2. 操作：</b><span class="kbd">空格</span> / <span class="kbd">↑</span> / <span class="kbd">W</span> 跳跃　·　<span class="kbd">ESC</span> 暂停</p>
+<p><b>3. 目标：</b>跳过苹果和吉他，坚持到倒计时 <b>00:00</b> 就赢；撞满 3 次就结束。</p>
+<p><b>4. 调试：</b>网址后面加 <code>?dev=game</code> 可跳过菜单直接进游戏。</p>
+</div>
+<blockquote>为什么不能直接双击 index.html？因为代码用了 ES 模块，浏览器不允许 file:// 加载模块，必须用本地服务器（bat 就是帮你开服务器的）。</blockquote>
+<h1 id="01-项目架构说明">01 · 项目架构说明</h1>
+<blockquote>这份文档解释<strong>每个文件夹、每个文件为什么存在</strong>。<br/>不用背，遇到"这东西该放哪"的时候回来查一眼就行。<br/><br/>当前玩法：<strong>横板无尽跑酷 · 舞台追逐</strong><br/>舞台左侧奔跑，右侧永远有个追不到的身影；苹果和吉他不断飞来，<br/>跳过它们，<strong>坚持 60 秒胜利</strong>，撞满 3 次失败。</blockquote>
+<hr/>
+<h2 id="一-整体思路-三层分离">一、整体思路：三层分离</h2>
+<p>一套能长期改下去的游戏代码，一定把"<strong>数据</strong>""<strong>逻辑</strong>""<strong>表现</strong>"分开：</p>
+<pre><code>┌─────────────────────────────────────────────┐
+│  表现层（看得见的）                          │
+│  scenes/  ui/  systems/EffectSystem         │
+└──────────────────┬──────────────────────────┘
+                   │ 通过事件总线通信（互不直接调用）
+┌──────────────────▼──────────────────────────┐
+│  逻辑层（决定发生什么）                       │
+│  entities/  systems/Spawner  systems/DifficultySystem  │
+└──────────────────┬──────────────────────────┘
+                   │ 读写
+┌──────────────────▼──────────────────────────┐
+│  数据层（存什么）                            │
+│  core/GameState  config/  utils/storage      │
+└─────────────────────────────────────────────┘</code></pre>
+<p><strong>为什么这么分？</strong></p>
+<p>把"分数显示"从 20px 改成 36px 黄色，只需改 <code>ui/HUD.js</code> 一个文件，不碰任何玩法代码。</p>
+<p>这就是工程化的意义：<strong>让改动的影响范围可控</strong>。</p>
+<hr/>
+<h2 id="二-目录树">二、目录树</h2>
+<pre><code>my-phaser-game/
+│
+├── index.html                  【网页入口】加载引擎 → 启动游戏（带 CDN 自动切换）
+├── 启动游戏.bat                 【工具】一键开本地服务器
+├── README.md                   【说明】快速上手
+│
+├── libs/                       【第三方库】放 phaser.min.js 可完全离线
+│
+├── assets/                     【素材仓库】和代码完全隔离
+│   ├── images/                 背景舞台、玩家、追逐目标（真实图片）
+│   ├── audio/bgm/  audio/sfx/  背景音乐 / 音效（还没放）
+│   ├── fonts/                  字体
+│   └── README.md               命名与加载说明
+│
+├── src/
+│   ├── main.js                 【总入口】登记场景 + 启动引擎
+│   ├── styles/global.css       【外壳样式】画布居中、黑底
+│   │
+│   ├── config/                 【配置层】只放数值和常量
+│   │   ├── constants.js        场景名、事件名、颜色、字体、渲染层级
+│   │   ├── gameConfig.js       分辨率、缩放方式、物理引擎
+│   │   └── balance.js          速度、跳跃力、生命、刷怪节奏 ← 调手感只改这里
+│   │
+│   ├── core/                   【核心层】
+│   │   ├── EventBus.js         事件总线（模块之间的广播电台）
+│   │   └── GameState.js        全局状态：分数/生命/暂停/结束
+│   │
+│   ├── scenes/                 【场景层】游戏的&quot;页面&quot;
+│   │   ├── BootScene.js        启动页：读存档、判断调试参数
+│   │   ├── PreloadScene.js     加载页：进度条 + 加载素材 + 生成临时贴图
+│   │   ├── MenuScene.js        主菜单：标题、开始、音效开关
+│   │   ├── GameScene.js        游戏主场景：跑道、碰撞、判负（总导演）
+│   │   ├── PauseScene.js       暂停弹窗：叠在游戏上并冻结游戏
+│   │   └── ResultScene.js      结算弹窗：得分、最高分、再来一次
+│   │
+│   ├── entities/               【实体层】游戏里会动的对象
+│   │   ├── BaseEntity.js       公共父类：加入物理、受伤闪白、安全销毁
+│   │   ├── Player.js           玩家：原地跑 + 跳跃 + 受击无敌
+│   │   └── Obstacle.js         障碍物：贴地、随速度左移、出屏销毁
+│   │
+│   ├── ui/                     【界面层】画在屏幕上、不参与玩法
+│   │   ├── Button.js           通用按钮
+│   │   ├── Modal.js            弹窗母版（遮罩 + 面板 + 按钮行）
+│   │   └── HUD.js              常驻信息栏：分数 + 爱心生命
+│   │
+│   ├── systems/                【系统层】跨对象的规则和服务
+│   │   ├── DifficultySystem.js 难度系统：速度曲线 + 里程累计 + 计分
+│   │   ├── Spawner.js          生成器：按&quot;时间间隔&quot;刷障碍
+│   │   ├── ScoreSystem.js      数值入口：加分/扣分（跑酷里主要用里程计分）
+│   │   ├── AudioSystem.js      音频：BGM / 音效 / 静音记忆
+│   │   └── EffectSystem.js     特效：震屏、闪屏、飘字、粒子
+│   │
+│   └── utils/                  【工具层】纯函数
+│       ├── math.js             clamp / lerp / 随机 / 距离
+│       ├── storage.js          读写 localStorage（带容错）
+│       └── textures.js         用代码画贴图（玩家、爱心、远山、地面…）
+│
+└── docs/
+    ├── 01-项目架构说明.md        本文件
+    └── 02-需求调研.md            需求决策记录（玩法/操作/美术预留项）</code></pre>
+<hr/>
+<h2 id="三-核心文件说明">三、核心文件说明</h2>
+<h3 id="1-index-html-唯一入口">1. <code>index.html</code> —— 唯一入口</h3>
+<p>准备画布 → 加载 Phaser → 启动 <code>src/main.js</code>。</p>
+<p>带一个<strong>引擎加载器</strong>：依次尝试"本地文件 → jsDelivr → unpkg → BootCDN"，全部失败才显示错误提示。</p>
+<p>这样国内网络或断网时不会莫名其妙白屏。</p>
+<h3 id="2-src-main-js-总开关">2. <code>src/main.js</code> —— 总开关</h3>
+<p>把 6 个场景按顺序交给 Phaser。<strong>数组第一个（BootScene）会被自动启动</strong>。</p>
+<h3 id="3-src-config-配置层">3. <code>src/config/</code> —— 配置层</h3>
+<table><thead><tr><th>文件</th><th>放什么</th><th>什么时候改</th></tr></thead><tbody><tr><td><code>constants.js</code></td><td>场景名、事件名、颜色、字体、层级</td><td>改名字/配色/加事件</td></tr><tr><td><code>gameConfig.js</code></td><td>分辨率、缩放、物理</td><td>改窗口大小</td></tr><tr><td><code>balance.js</code></td><td>速度、跳跃力、生命、刷怪节奏</td><td><strong>调手感，最常改</strong></td></tr></tbody></table>
+<p><strong>约定</strong>：所有"魔法数字"都住在这里，代码里不写 <code>speed = 340</code> 这种硬编码。</p>
+<h3 id="4-src-core-核心层">4. <code>src/core/</code> —— 核心层</h3>
+<p><strong><code>EventBus.js</code>（事件总线）</strong></p>
+<p>玩法代码和界面代码<strong>互相不认识</strong>，全靠它传话：</p>
+<pre><code>玩家掉命 ──setHp──▶ GameState ──广播──▶ EventBus ──▶ HUD 爱心变空心</code></pre>
+<p><strong>铁律：<code>on</code> 和 <code>off</code> 必须成对出现</strong>，否则场景重开时会重复监听。</p>
+<p><strong><code>GameState.js</code>（全局状态）</strong></p>
+<p>本局数据的<strong>唯一真相来源</strong>：分数、生命、暂停、结束。</p>
+<p>外部只能通过方法读写；数据一变自动广播事件。</p>
+<h3 id="5-src-scenes-场景层">5. <code>src/scenes/</code> —— 场景层</h3>
+<pre><code>BootScene → PreloadScene → MenuScene → GameScene
+                                          │
+                            ESC ┌─────────┴─────────┐ 命归零
+                                ▼                   ▼
+                           PauseScene          ResultScene
+                           （叠加并冻结）        （替换游戏场景）</code></pre>
+<table><thead><tr><th>场景</th><th>职责</th><th>切换方式</th></tr></thead><tbody><tr><td>Boot</td><td>读最高分、判断调试参数</td><td><code>start(PRELOAD, {next})</code></td></tr><tr><td>Preload</td><td>进度条、加载素材、生成贴图</td><td><code>start(next)</code></td></tr><tr><td>Menu</td><td>标题、开始按钮</td><td><code>start(GAME)</code></td></tr><tr><td>Game</td><td>玩法主体</td><td><code>launch(PAUSE)+pause()</code> / <code>start(RESULT)</code></td></tr><tr><td>Pause</td><td>继续/重开/回菜单</td><td><code>resume(GAME)+stop()</code></td></tr><tr><td>Result</td><td>成绩展示</td><td><code>start(GAME)</code> / <code>start(MENU)</code></td></tr></tbody></table>
+<p><strong><code>start</code> vs <code>launch</code>（最容易混）</strong></p>
+<ul><li><code>start</code> = 换页面，旧场景关闭</li><li><code>launch</code> = 再叠一个页面，旧场景还在（暂停弹窗用它）</li></ul>
+<h3 id="6-src-entities-实体层">6. <code>src/entities/</code> —— 实体层</h3>
+<pre><code>Phaser.Physics.Arcade.Sprite
+        ↑
+   BaseEntity  ←── Player / Obstacle</code></pre>
+<p><strong>职责边界</strong>：实体只说"我会动/我会死"，<strong>不碰分数、不碰 UI、不判输赢</strong>。</p>
+<p><code>Obstacle</code> 不知道玩家有几条命，<code>Player.hurt()</code> 只返回"这次撞完是不是没命了"，由场景决定后续。</p>
+<p><strong>坐标约定（跑酷特有）</strong></p>
+<ul><li>玩家 x 固定 = <code>balance.world.playerX</code>，所以碰撞点永远稳定</li><li>玩家的 y 用 <code>origin(0.5, 1)</code>（脚底），y 直接等于地面线高度</li><li>障碍也贴地，跑出左边就销毁，防止玩久了内存里堆上百个看不见的对象</li></ul>
+<h3 id="7-src-ui-界面层">7. <code>src/ui/</code> —— 界面层</h3>
+<table><thead><tr><th>文件</th><th>说明</th></tr></thead><tbody><tr><td><code>Button.js</code></td><td>全项目按钮统一用它</td></tr><tr><td><code>Modal.js</code></td><td>暂停/结算弹窗的母版</td></tr><tr><td><code>HUD.js</code></td><td>分数 + 爱心，<strong>被动监听事件</strong>，不主动问数据</td></tr></tbody></table>
+<h3 id="8-src-systems-系统层">8. <code>src/systems/</code> —— 系统层</h3>
+<ul><li><code>DifficultySystem</code>：<strong>速度是跑酷的命脉</strong>，全游戏只在这里算，别处都来问它"现在多快"</li><li><code>Spawner</code>：按"时间间隔"刷障碍（详见下节）</li><li><code>ScoreSystem</code>：加分入口（跑酷主要按里程计分，这个类留给以后"吃金币加分"用）</li><li><code>AudioSystem</code> / <code>EffectSystem</code>：音频与特效服务</li></ul>
+<h3 id="9-src-utils-工具层">9. <code>src/utils/</code> —— 工具层</h3>
+<p>纯函数、无状态。<code>textures.js</code> 用代码画贴图，让你在没美术素材时也能跑通全流程。</p>
+<p>换真实图片时只要 <strong>保持贴图 key 不变</strong>（比如都叫 <code>'player'</code>），其他代码一行不用改。</p>
+<hr/>
+<h2 id="四-素材与贴图-key-对照表">四、素材与贴图 key 对照表</h2>
+<p>代码里全部用 <strong>key（字符串名字）</strong> 引用贴图，换图时只要保持 key 不变，其他代码不用动。</p>
+<table><thead><tr><th>key</th><th>来源文件 / 生成方式</th><th>尺寸</th></tr></thead><tbody><tr><td><code>bg-stage</code></td><td><code>assets/images/bg-stage.jpg</code></td><td>960×600</td></tr><tr><td><code>player</code></td><td><code>assets/images/player.png</code>（已抠图）</td><td>124×120</td></tr><tr><td><code>goal</code></td><td><code>assets/images/goal.png</code>（透明底）</td><td>69×190</td></tr><tr><td><code>obstacle-apple</code></td><td>代码绘制（<code>PreloadScene.createAppleTexture</code>）</td><td>44×46</td></tr><tr><td><code>obstacle-guitar</code></td><td>代码绘制（<code>PreloadScene.createGuitarTexture</code>）</td><td>92×46</td></tr><tr><td><code>heart-full</code> / <code>heart-empty</code></td><td>代码绘制（<code>utils/textures.js</code>）</td><td>22×22</td></tr><tr><td><code>white-pixel</code></td><td>代码绘制，粒子用</td><td>1×1</td></tr></tbody></table>
+<p><strong>换成真实图片的步骤</strong>（以苹果为例）：</p>
+<ol><li><code>apple.png</code> 放到 <code>assets/images/</code></li><li><code>PreloadScene.preload()</code> 加 <code>this.load.image('obstacle-apple', 'assets/images/apple.png');</code></li><li>删掉或注释 <code>this.createAppleTexture();</code> 这一行</li><li>如果尺寸变了，同步改 <code>balance.js</code> 里 <code>obstacles</code> 的 <code>width/height</code></li></ol>
+<hr/>
+<h2 id="五-关键设计-为什么障碍间距按-时间-而不是-像素">五、关键设计：为什么障碍间距按"时间"而不是"像素"</h2>
+<p>跳跃滞空约 <strong>0.7 秒</strong>。假设按固定像素间隔刷怪：</p>
+<table><thead><tr><th>速度</th><th>障碍间距</th><th>玩家能不能跳过去</th></tr></thead><tbody><tr><td>340 px/s</td><td>300 px</td><td>能（跳一次往前飞 238px）</td></tr><tr><td>900 px/s</td><td>300 px</td><td><strong>不能</strong>（空中就飞了 630px，落点已经在障碍后面）</td></tr></tbody></table>
+<p>按"时间间隔"生成，间距 = 速度 × 秒数：</p>
+<ul><li>任意速度下，两个障碍之间都留出完整的"起跳—落地—再起跳"时间</li><li>难度提升体现在<strong>反应窗口变短</strong>（障碍从屏幕右边出现到你面前的时间从 2.3 秒缩到 0.87 秒），而不是变成必死局</li></ul>
+<p>这就是 <code>Spawner.nextGapMs()</code> 里那段注释在讲的事。</p>
+<hr/>
+<h2 id="六-一局游戏的数据流">六、一局游戏的数据流</h2>
+<pre><code>① 每帧 update()
+    DifficultySystem.update(delta) → 返回当前速度 speed
+                ↓
+② 背景按 speed 滚动（远山 0.25x、云 0.08x、地面 1x）→ 视差速度感
+                ↓
+③ 障碍按 speed 左移，跑出屏幕的自动销毁
+                ↓
+④ 玩家读键盘：按下跳跃 → 给一个向上的速度
+                ↓
+⑤ Spawner 到点 → 在屏幕右侧外生成障碍
+                ↓
+⑥ 物理检测到玩家与障碍重叠 → GameScene.handleHit()
+                ↓
+⑦ GameState.addHp(-1) → 广播 HP_CHANGED → HUD 爱心变空心
+   同时：粒子、震屏、闪红、&quot;−1 ♥&quot; 飘字
+                ↓
+⑧ 生命归零 → GameState.endGame(false) → 保存最高分 → 目标跑出画面 → 切 ResultScene（失败）
+   ── 或者 ──
+   倒计时归零 → winGame() → 目标回头跑向你 → 撒花 → 切 ResultScene（胜利）</code></pre>
+<p>中间<strong>没有一环直接调用别的模块</strong>（除了场景这个总导演）。</p>
+<p>所以想加"撞击音效""连击奖励"，只要多一个监听者，不用改前面的代码。</p>
+<hr/>
+<h2 id="七-三条扩展规则">七、三条扩展规则</h2>
+<h3 id="规则-1-加一个新场景">规则 1：加一个新场景</h3>
+<ol><li><code>config/constants.js</code> 的 <code>SCENE</code> 里加名字</li><li><code>scenes/</code> 下新建类，<code>extends Phaser.Scene</code></li><li><code>main.js</code> 的场景数组里登记</li><li><code>this.scene.start(SCENE.XXX)</code> 跳过去</li></ol>
+<h3 id="规则-2-加一种新障碍">规则 2：加一种新障碍</h3>
+<ol><li><code>balance.js</code> 的 <code>obstacles</code> 数组里加一条（贴图名、宽高、权重）</li><li>在 <code>PreloadScene.generatePlaceholderTextures()</code> 里生成对应贴图（或 <code>load.image</code>）</li><li>完成 —— <code>Spawner</code> 会自动按权重把它刷出来</li></ol>
+<h3 id="规则-3-加一个新-UI-元素">规则 3：加一个新 UI 元素</h3>
+<ol><li><code>ui/</code> 下新建组件</li><li>数据<strong>通过 EventBus 订阅</strong>，不要 import 玩法代码</li><li>记得在 <code>destroy()</code> 里 <code>EventBus.off(...)</code></li></ol>
+<hr/>
+<h2 id="八-命名与约定">八、命名与约定</h2>
+<table><thead><tr><th>类型</th><th>约定</th><th>例子</th></tr></thead><tbody><tr><td>类文件</td><td>大驼峰</td><td><code>GameScene.js</code>、<code>BaseEntity.js</code></td></tr><tr><td>工具文件</td><td>小写</td><td><code>math.js</code>、<code>storage.js</code></td></tr><tr><td>常量</td><td>全大写</td><td><code>SCENE.GAME</code>、<code>EVENT.HP_CHANGED</code></td></tr><tr><td>场景 key</td><td>与类名一致</td><td><code>'GameScene'</code></td></tr><tr><td>事件名</td><td><code>模块:动作</code></td><td><code>'hp:changed'</code></td></tr><tr><td>贴图 key</td><td>小写短横线</td><td><code>'player'</code>、<code>'obstacle-tall'</code></td></tr></tbody></table>
+<p><strong>注释要求</strong>：每个文件顶部写"这个文件负责什么"，每个方法一行"它做什么"。</p>
+<p>不写"<code>i++</code> 是自增"这种废话，只解释<strong>为什么这么写</strong>。</p>
+<h1 id="02-需求调研记录">02 · 需求调研记录</h1>
+<blockquote>这里记录每一次"你问我答"的结论，作为开发的唯一依据。<br/>改主意的成本很低：说一声，我改这里 + 改代码，并告诉你影响了哪些文件。</blockquote>
+<p><strong>最后更新：第 1 轮调研后</strong></p>
+<hr/>
+<h2 id="一-已确认的决策">一、已确认的决策</h2>
+<table><thead><tr><th>编号</th><th>项目</th><th>决定</th><th>说明</th></tr></thead><tbody><tr><td>D-01</td><td>技术栈</td><td>HTML + 原生 JavaScript + Phaser 3</td><td>纯静态，浏览器直接跑</td></tr><tr><td>D-02</td><td>游戏类型</td><td><strong>2D 横板无尽跑酷</strong></td><td>类似 Chrome 恐龙，不是平台跳跃</td></tr><tr><td>D-03</td><td>操作方式</td><td><strong>只有跳跃</strong></td><td>空格 / ↑ / W；不做下蹲、不做二段跳</td></tr><tr><td>D-04</td><td>生命值</td><td><strong>3 条命</strong></td><td>撞一次扣 1 条，扣光结束</td></tr><tr><td>D-05</td><td>角色美术</td><td>用户提供的图（已接入）</td><td><code>assets/images/player.png</code></td></tr><tr><td>D-06</td><td>玩法节奏</td><td>越跑越快</td><td>速度 320 → 820（<code>balance.js</code> 可调）</td></tr><tr><td>D-07</td><td>场景美术</td><td>红色幕布舞台（用户图 2）</td><td><code>assets/images/bg-stage.jpg</code>，地面线 y=472</td></tr><tr><td>D-08</td><td>追逐目标</td><td>图 3 的角色固定在右侧 x=840</td><td>上下轻微浮动，永远追不上</td></tr><tr><td>D-09</td><td>障碍物</td><td><strong>苹果 + 吉他</strong></td><td>苹果 44×46（权重 6）、吉他 92×46（权重 4），从右侧飞来</td></tr><tr><td>D-10</td><td>胜利条件</td><td><strong>坚持 60 秒</strong></td><td>到 00:00 即胜利，目标会回头靠近你</td></tr><tr><td>D-11</td><td>失败条件</td><td>3 条命耗尽</td><td>目标会跑出画面，强化"没追上"</td></tr></tbody></table>
+<hr/>
+<h2 id="三-素材清单-当前">三、素材清单（当前）</h2>
+<table><thead><tr><th>文件</th><th>来源</th><th>处理</th></tr></thead><tbody><tr><td><code>assets/images/bg-stage.jpg</code></td><td>用户图 2（红幕布舞台）</td><td>裁成 16:10 → 960×600</td></tr><tr><td><code>assets/images/player.png</code></td><td>用户图 1（Q 版角色）</td><td>去掉字幕、抠掉深色背景、缩到 124×120</td></tr><tr><td><code>assets/images/goal.png</code></td><td>用户图 3（蓝发女生）</td><td>本身透明底，裁掉空白，缩到 69×190</td></tr><tr><td>苹果 / 吉他</td><td><strong>无图片，代码绘制</strong></td><td><code>PreloadScene.createAppleTexture / createGuitarTexture</code></td></tr></tbody></table>
+<blockquote>苹果和吉他现在是代码画的扁平图形。以后你想要真实图片，把 png 放进 <code>assets/images/</code>，<br/>在 <code>PreloadScene.preload()</code> 里 <code>load.image('obstacle-apple', ...)</code>，<br/>再把对应的 <code>createXxxTexture()</code> 调用删掉即可，其余代码不用动。</blockquote>
+<hr/>
+<h2 id="四-待定项-按优先级">四、待定项（按优先级）</h2>
+<h3 id="P1-核心体验">P1 · 核心体验</h3>
+<ul><li>[ ] 障碍出现节奏还想更密/更松吗？（<code>balance.js</code> 的 <code>gapTime*</code>）</li><li>[ ] 60 秒是不是合适？想改成 30 秒或 90 秒只改 <code>world.runDurationSec</code></li></ul>
+<h3 id="P2-表现">P2 · 表现</h3>
+<ul><li>[ ] 音效：跳跃、撞击、背景音乐（接口已留好 <code>AudioSystem.playSfx(...)</code>）</li><li>[ ] 苹果/吉他换成真实图片？</li><li>[ ] 胜利时要不要加"追上她"的对话/剧情文字？</li><li>[ ] 需不需要"跑动残影/速度线"这类速度感特效？</li></ul>
+<h3 id="P3-外围">P3 · 外围</h3>
+<ul><li>[ ] 手机端点击跳跃</li><li>[ ] 排行榜（只做本机最高分，还是接后端）</li></ul>
+<hr/>
+<h2 id="五-给后续开发的约束-来自用户规范">五、给后续开发的约束（来自用户规范）</h2>
+<ol><li>所有代码必须带详细中文注释</li><li>每阶段先讲功能说明，再给代码</li><li>需求按"每轮 1–2 个方向"推进，不一次问一堆</li><li>每个功能：先说设计思路 → 再给代码 → 最后讲"怎么调用、想改哪一行"</li></ol></div></body></html>

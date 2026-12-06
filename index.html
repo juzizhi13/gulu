@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<!--
+  index.html —— 整个游戏的唯一入口网页
+  ============================================================
+  它做三件事：
+    1. 准备一个"画布容器"（div#game-root），游戏画面会画在里面
+    2. 加载 Phaser.js 引擎（先找本地文件，找不到再依次尝试 CDN）
+    3. 引擎就绪后，加载 src/main.js，正式启动游戏
+  你以后基本不需要改这个文件，除非要改网页标题或换引擎版本。
+-->
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <!-- 手机/缩放适配：禁止用户双指缩放，避免画面被撑乱 -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>星火小冒险 · Phaser 小游戏</title>
+
+  <!-- 全局样式：黑底、居中、去掉滚动条 -->
+  <link rel="stylesheet" href="./src/styles/global.css" />
+</head>
+<body>
+  <!-- 游戏画布会被 Phaser 自动插入到这个 div 里 -->
+  <div id="game-root"></div>
+
+  <script>
+    /*
+     * ========== Phaser 引擎加载器 ==========
+     * 为什么需要它？
+     *   直接把 <script src="CDN地址"> 写死在 HTML 里，一旦这个 CDN 打不开，
+     *   游戏就会白屏，而且没有任何提示，新手很难排查。
+     * 这里的做法：
+     *   准备一个"候选地址列表"，从上到下依次尝试；
+     *   哪个成功了就停在哪里；全部失败才显示提示文字。
+     *
+     * 列表第一项是本地文件 ./libs/phaser.min.js：
+     *   如果你把引擎文件下载到 libs 目录，就可以完全离线玩，不依赖网络。
+     */
+    const PHASER_SOURCES = [
+      './libs/phaser.min.js',                                              // ① 本地文件（离线优先）
+      'https://cdn.jsdelivr.net/npm/phaser@3.80.1/dist/phaser.min.js',      // ② jsDelivr（国际常用）
+      'https://unpkg.com/phaser@3.80.1/dist/phaser.min.js',                 // ③ unpkg（备用）
+      'https://cdn.bootcdn.net/ajax/libs/phaser/3.80.1/phaser.min.js'       // ④ BootCDN（国内较快）
+    ];
+
+    /** 依次尝试加载候选地址；index 表示当前试到第几个 */
+    function loadPhaser(index) {
+      // 所有地址都失败了：给用户一个看得懂的提示
+      if (index >= PHASER_SOURCES.length) {
+        document.getElementById('game-root').innerHTML =
+          '<div style="color:#fff;font:16px/1.8 sans-serif;text-align:center;padding:40px">' +
+          'Phaser 引擎加载失败 😢<br/>请检查网络，或把 phaser.min.js 放到 libs/ 目录后刷新页面。</div>';
+        return;
+      }
+
+      const url = PHASER_SOURCES[index];
+      const script = document.createElement('script');
+      script.src = url;
+
+      // 成功加载：再确认一下 Phaser 真的存在（防止下载到坏文件）
+      script.onload = function () {
+        if (window.Phaser) {
+          startGame();               // 引擎就绪 → 启动游戏
+        } else {
+          loadPhaser(index + 1);     // 文件有问题 → 试下一个地址
+        }
+      };
+
+      // 加载失败（404 / 断网）→ 试下一个地址
+      script.onerror = function () {
+        loadPhaser(index + 1);
+      };
+
+      document.head.appendChild(script);
+    }
+
+    /**
+     * 启动游戏：动态插入 main.js
+     * 用 type="module" 是为了能在代码里使用 import / export（模块化），
+     * 这样每个功能类可以放在单独文件里，互不干扰。
+     */
+    function startGame() {
+      const entry = document.createElement('script');
+      entry.type = 'module';
+      entry.src = './src/main.js';
+      document.body.appendChild(entry);
+    }
+
+    // 页面结构准备好后，开始加载引擎
+    loadPhaser(0);
+  </script>
+</body>
+</html>
